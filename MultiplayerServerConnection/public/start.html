@@ -81,6 +81,34 @@
         text-shadow: 0 2px 5px #090706;
       }
 
+      .early-access-banner {
+        width: fit-content;
+        max-width: 100%;
+        margin: 18px auto 22px;
+        padding: 11px 20px;
+        border: 1px solid rgb(243 211 126 / 78%);
+        background: linear-gradient(110deg, rgb(55 36 14 / 94%), rgb(20 15 10 / 94%));
+        box-shadow: inset 0 0 0 2px rgb(12 9 7 / 70%), 0 8px 20px rgb(0 0 0 / 35%);
+        color: #f3d37e;
+        text-shadow: 0 2px 4px #090706;
+      }
+
+      .early-access-title {
+        display: block;
+        font-family: "Friz Quadrata", Georgia, serif;
+        font-size: 16px;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+      }
+
+      .early-access-copy {
+        display: block;
+        margin-top: 4px;
+        color: #e2d2b2;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
       .mode-list {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -180,6 +208,11 @@
         .subtitle {
           font-size: 16px;
         }
+
+        .early-access-banner {
+          margin: 14px auto 18px;
+          padding: 10px 14px;
+        }
       }
 
       @media (max-height: 760px) and (min-width: 641px) {
@@ -197,6 +230,10 @@
         <img class="game-logo" src="/WebAssets/gamelogoDUELS.png" alt="CWOWD Duels">
         <p class="subtitle">Choose how you want to play.</p>
       </header>
+      <aside class="early-access-banner" aria-label="Early access notice">
+        <span class="early-access-title">Early Access · Work in Progress</span>
+        <span class="early-access-copy">This fan game is in very early development. Expect bugs and ongoing changes.</span>
+      </aside>
       <nav class="mode-list" aria-label="Game modes">
         <a class="mode-card" href="/game">
           <span class="mode-kicker">Local versus play</span>
@@ -207,7 +244,7 @@
         <a class="mode-card" href="/multiplayer">
           <span class="mode-kicker">Online versus play</span>
           <h2>Online Versus</h2>
-          <p class="mode-description">Create a room or join one to play against another player online.</p>
+          <p class="mode-description">Create a room or join one to play against another player online. Expect possible lag or disconnects.</p>
           <span class="mode-action">Find a battle</span>
         </a>
       </nav>
