@@ -2,39 +2,488 @@
 <html lang="en-us">
   <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <title>Unity WebGL Player | CWOWD</title>
-  </head>
-  <body style="text-align: center; padding: 0; border: 0; margin: 0;">
-    <canvas id="unity-canvas" width=1280 height=720 tabindex="-1" style="width: 1280px; height: 720px; background: #231F20"></canvas>
-    <script src="Build/Builds.loader.js"></script>
-    <script>
-      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        // Mobile device style: fill the whole browser client area with the game canvas:
-        var meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
-        document.getElementsByTagName('head')[0].appendChild(meta);
-
-        var canvas = document.querySelector("#unity-canvas");
-        canvas.style.width = "100%";
-        canvas.style.height = "100%";
-        canvas.style.position = "fixed";
-
-        document.body.style.textAlign = "left";
+    <style>
+      * {
+        box-sizing: border-box;
       }
 
-      createUnityInstance(document.querySelector("#unity-canvas"), {
-        dataUrl: "Build/Builds.data.gz",
-        frameworkUrl: "Build/Builds.framework.js.gz",
-        codeUrl: "Build/Builds.wasm.gz",
-        streamingAssetsUrl: "StreamingAssets",
-        companyName: "MythosGames",
-        productName: "CWOWD",
-        productVersion: "0.1.0",
-        // matchWebGLToCanvasSize: false, // Uncomment this to separately control WebGL canvas render size and DOM element size.
-        // devicePixelRatio: 1, // Uncomment this to override low DPI rendering on high DPI displays.
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+
+      body {
+        color: #f5f5f5;
+        font-family: Arial, sans-serif;
+        background: #111;
+      }
+
+      .game-shell {
+        display: flex;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        flex-direction: column;
+      }
+
+      .game-toolbar {
+        display: flex;
+        min-height: 56px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 8px 16px;
+        background: #202124;
+      }
+
+      .game-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .room-status {
+        overflow: hidden;
+        color: #c7ccd5;
+        font-size: 13px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .game-controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .volume-control {
+        display: flex;
+        min-width: 190px;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+      }
+
+      .volume-control input {
+        width: 120px;
+        accent-color: #8ab4f8;
+      }
+
+      #volume-value {
+        min-width: 38px;
+        text-align: right;
+      }
+
+      #fullscreen-button,
+      #leave-room-button,
+      #main-menu-button,
+      #fan-notice-button,
+      #fan-notice-dialog button {
+        min-height: 36px;
+        padding: 0 12px;
+        border: 1px solid #6f7785;
+        border-radius: 4px;
+        color: #f5f5f5;
+        background: #303238;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      #fullscreen-button {
+        border: 0;
+        color: #111;
+        background: #8ab4f8;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      #leave-room-button,
+      #main-menu-button {
+        background: transparent;
+        font-size: 14px;
+      }
+
+      #leave-room-button:disabled {
+        cursor: wait;
+        opacity: .65;
+      }
+
+      #fan-notice-dialog {
+        width: min(520px, calc(100vw - 32px));
+        padding: 24px;
+        border: 1px solid #8a754f;
+        border-radius: 6px;
+        color: #f5f5f5;
+        background: #202124;
+        line-height: 1.55;
+      }
+
+      #fan-notice-dialog::backdrop {
+        background: rgb(0 0 0 / 72%);
+      }
+
+      #fan-notice-dialog h2 {
+        margin-top: 0;
+        font-size: 20px;
+      }
+
+      #fan-notice-dialog button {
+        margin-top: 8px;
+      }
+
+      #fullscreen-button:focus-visible,
+      #leave-room-button:focus-visible,
+      #main-menu-button:focus-visible,
+      #fan-notice-button:focus-visible,
+      #fan-notice-dialog button:focus-visible,
+      .volume-control input:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+
+      .game-stage {
+        display: grid;
+        min-height: 0;
+        flex: 1;
+        place-items: center;
+        overflow: hidden;
+        padding: 12px;
+        background: #050505;
+      }
+
+      .game-shell:fullscreen .game-toolbar {
+        display: none;
+      }
+
+      .game-shell:fullscreen .game-stage {
+        padding: 0;
+      }
+
+      #unity-canvas {
+        display: block;
+        width: min(100%, calc((100dvh - 80px) * 16 / 9));
+        max-height: 100%;
+        aspect-ratio: 16 / 9;
+        background: #231f20;
+      }
+
+      .game-shell:fullscreen #unity-canvas {
+        width: min(100%, calc(100dvh * 16 / 9));
+      }
+
+      @media (max-width: 700px) {
+        .game-toolbar {
+          gap: 8px;
+          padding: 8px;
+        }
+
+        .game-title {
+          display: none;
+        }
+
+        .game-controls {
+          gap: 6px;
+        }
+
+        .room-status {
+          max-width: 90px;
+          font-size: 11px;
+        }
+
+        .volume-control {
+          min-width: 0;
+          gap: 4px;
+          font-size: 12px;
+        }
+
+        .volume-control input {
+          width: 64px;
+        }
+
+        #volume-value {
+          min-width: 32px;
+        }
+
+        #fullscreen-button,
+        #leave-room-button,
+        #main-menu-button,
+        #fan-notice-button {
+          padding-inline: 8px;
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="game-shell" id="game-shell">
+      <header class="game-toolbar">
+        <h1 class="game-title">CWOWD</h1>
+        <span class="room-status" id="room-status" role="status">Connecting to room...</span>
+        <div class="game-controls">
+          <label class="volume-control" for="volume-slider">
+            <span>Volume</span>
+            <input id="volume-slider" type="range" min="0" max="100" value="100">
+            <output id="volume-value" for="volume-slider">100%</output>
+          </label>
+          <button id="leave-room-button" type="button" disabled>Leave room</button>
+          <button id="main-menu-button" type="button" hidden>Main menu</button>
+          <button id="fan-notice-button" type="button" aria-label="Fan project information">About</button>
+          <button id="fullscreen-button" type="button">Fullscreen</button>
+        </div>
+      </header>
+      <section class="game-stage" aria-label="Game">
+        <canvas id="unity-canvas" width="1280" height="720" tabindex="-1"></canvas>
+      </section>
+    </main>
+    <dialog id="fan-notice-dialog" aria-labelledby="fan-notice-heading">
+      <h2 id="fan-notice-heading">Unofficial fan project</h2>
+      <p>
+        CWOWD is an unofficial, non-commercial fan project. It is not affiliated
+        with, endorsed by, sponsored by, or associated with Blizzard Entertainment.
+        World of Warcraft, Blizzard Entertainment, and related names and marks
+        belong to their respective owners.
+      </p>
+      <p>
+        This project is provided without charge and is not intended to generate
+        profit. This notice is informational only and does not grant permission to
+        use third-party intellectual property or establish that any use is authorized.
+      </p>
+      <button id="fan-notice-close" type="button">Close</button>
+    </dialog>
+
+    <script>
+      const volumeSlider = document.querySelector("#volume-slider");
+      const volumeValue = document.querySelector("#volume-value");
+      const masterGains = new Set();
+      let masterVolume = Number(volumeSlider.value) / 100;
+
+      function setMasterVolume(volume) {
+        masterVolume = volume;
+        masterGains.forEach((gain) => {
+          gain.gain.value = masterVolume;
+        });
+        volumeValue.value = `${Math.round(masterVolume * 100)}%`;
+      }
+
+      volumeSlider.addEventListener("input", () => {
+        setMasterVolume(Number(volumeSlider.value) / 100);
       });
+
+      if (window.AudioNode) {
+        const connect = AudioNode.prototype.connect;
+
+        AudioNode.prototype.connect = function (destination, output, input) {
+          if (destination === this.context.destination) {
+            const masterGain = this.context.createGain();
+            masterGain.gain.value = masterVolume;
+            masterGains.add(masterGain);
+
+            if (output === undefined) {
+              connect.call(this, masterGain);
+            } else {
+              connect.call(this, masterGain, output);
+            }
+
+            if (input === undefined) {
+              connect.call(masterGain, destination);
+            } else {
+              connect.call(masterGain, destination, 0, input);
+            }
+            return destination;
+          }
+
+          return connect.apply(this, arguments);
+        };
+      }
+
+      const gameShell = document.querySelector("#game-shell");
+      const fullscreenButton = document.querySelector("#fullscreen-button");
+      const fanNoticeDialog = document.querySelector("#fan-notice-dialog");
+
+      document.querySelector("#fan-notice-button").addEventListener("click", () => {
+        fanNoticeDialog.showModal();
+      });
+
+      document.querySelector("#fan-notice-close").addEventListener("click", () => {
+        fanNoticeDialog.close();
+      });
+
+      function updateFullscreenButton() {
+        fullscreenButton.textContent = document.fullscreenElement === gameShell
+          ? "Exit fullscreen"
+          : "Fullscreen";
+      }
+
+      fullscreenButton.addEventListener("click", () => {
+        const fullscreenChange = document.fullscreenElement
+          ? document.exitFullscreen()
+          : gameShell.requestFullscreen();
+
+        fullscreenChange.catch((error) => {
+          console.error("Could not change fullscreen mode:", error);
+        });
+      });
+
+      document.addEventListener("fullscreenchange", updateFullscreenButton);
+
+      const roomStatus = document.querySelector("#room-status");
+      const leaveRoomButton = document.querySelector("#leave-room-button");
+      const mainMenuButton = document.querySelector("#main-menu-button");
+      const roomParameters = new URLSearchParams(window.location.search);
+      const seatToken = roomParameters.get("seat");
+      const localMode = roomParameters.get("local") === "1";
+      const lobbyUrl = new URL(window.location.href);
+      lobbyUrl.port = roomParameters.get("lobbyPort") || (localMode ? window.location.port : "8080");
+      lobbyUrl.pathname = "/";
+      lobbyUrl.search = "";
+      lobbyUrl.hash = "";
+
+      let assignedRoomCode = "";
+      let assignedPlayerNumber = 0;
+      let roomSocket;
+      let leavingRoom = false;
+      let gameStarted = false;
+      const roomInputListeners = new Set();
+
+      function updateRoomStatus(message) {
+        roomStatus.textContent = `Room ${assignedRoomCode} - Player ${assignedPlayerNumber} - ${message}`;
+      }
+
+      if (!localMode) {
+        window.CWOWDRoom = {
+          getPlayerNumber() {
+            return assignedPlayerNumber;
+          },
+          sendInput(input) {
+            if (
+              !input ||
+              typeof input !== "object" ||
+              Array.isArray(input) ||
+              !roomSocket ||
+              roomSocket.readyState !== WebSocket.OPEN
+            ) {
+              return false;
+            }
+
+            roomSocket.send(JSON.stringify({ type: "input", input }));
+            return true;
+          },
+          onInput(listener) {
+            if (typeof listener !== "function") {
+              throw new TypeError("Room input listener must be a function.");
+            }
+            roomInputListeners.add(listener);
+            return () => roomInputListeners.delete(listener);
+          }
+        };
+      }
+
+      function returnToLobby() {
+        if (leavingRoom) {
+          return;
+        }
+        leavingRoom = true;
+        window.location.assign(lobbyUrl.toString());
+      }
+
+      function startGame() {
+        if (gameStarted) {
+          return;
+        }
+
+        gameStarted = true;
+        const loader = document.createElement("script");
+        loader.src = "Build/Builds.loader.js";
+        loader.onload = () => {
+          createUnityInstance(document.querySelector("#unity-canvas"), {
+            dataUrl: "Build/Builds.data.gz",
+            frameworkUrl: "Build/Builds.framework.js.gz",
+            codeUrl: "Build/Builds.wasm.gz",
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: "MythosGames",
+            productName: "CWOWD",
+            productVersion: "0.1.0"
+          }).catch((error) => {
+            console.error("Could not start the Unity game:", error);
+            roomStatus.textContent = "The game could not be loaded.";
+          });
+        };
+        loader.onerror = () => {
+          roomStatus.textContent = "Could not load the Unity game.";
+        };
+        document.body.append(loader);
+      }
+
+      leaveRoomButton.addEventListener("click", () => {
+        leaveRoomButton.disabled = true;
+        roomStatus.textContent = "Closing room and returning to lobby...";
+        if (roomSocket && roomSocket.readyState === WebSocket.OPEN) {
+          roomSocket.send(JSON.stringify({ type: "leave" }));
+          window.setTimeout(returnToLobby, 1500);
+        } else {
+          returnToLobby();
+        }
+      });
+
+      mainMenuButton.addEventListener("click", () => {
+        window.location.assign(lobbyUrl.toString());
+      });
+
+      if (localMode) {
+        roomStatus.hidden = true;
+        leaveRoomButton.hidden = true;
+        mainMenuButton.hidden = false;
+        startGame();
+      } else if (!seatToken) {
+        roomStatus.textContent = "This game must be opened from a lobby room.";
+        window.setTimeout(returnToLobby, 2500);
+      } else {
+        const socketProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        roomSocket = new WebSocket(
+          `${socketProtocol}//${window.location.host}/room?seat=${encodeURIComponent(seatToken)}`
+        );
+
+        roomSocket.addEventListener("open", () => {
+          leaveRoomButton.disabled = false;
+        });
+
+        roomSocket.addEventListener("message", (event) => {
+          const message = JSON.parse(event.data);
+          if (message.type === "joined") {
+            assignedRoomCode = message.roomCode;
+            assignedPlayerNumber = message.playerNumber;
+            updateRoomStatus("waiting for opponent");
+            startGame();
+          } else if (message.type === "playerJoined") {
+            updateRoomStatus(message.playerCount === 2
+              ? "both players connected"
+              : "waiting for the other player");
+          } else if (message.type === "remoteInput") {
+            roomInputListeners.forEach((listener) => {
+              listener(message.playerNumber, message.input);
+            });
+          } else if (message.type === "roomClosed") {
+            roomStatus.textContent = "Room closed. Returning to lobby...";
+            returnToLobby();
+          }
+        });
+
+        roomSocket.addEventListener("error", () => {
+          roomStatus.textContent = "Could not connect to the room. Returning to lobby...";
+        });
+
+        roomSocket.addEventListener("close", () => {
+          if (!leavingRoom) {
+            returnToLobby();
+          }
+        });
+      }
     </script>
   </body>
 </html>
