@@ -51,6 +51,137 @@
         text-align: center;
       }
 
+      .version-menu {
+        position: fixed;
+        z-index: 2;
+        top: 16px;
+        right: 20px;
+        color: #f4e4bc;
+        font-size: 13px;
+        text-align: left;
+      }
+
+      .version-menu summary {
+        padding: 8px 13px;
+        border: 1px solid rgb(224 190 117 / 75%);
+        background: linear-gradient(180deg, rgb(55 36 14 / 96%), rgb(20 15 10 / 96%));
+        box-shadow: 0 5px 16px rgb(0 0 0 / 40%);
+        color: #f3d37e;
+        cursor: pointer;
+        font-family: "Friz Quadrata", Georgia, serif;
+        letter-spacing: .05em;
+        list-style: none;
+        text-shadow: 0 1px 3px #090706;
+      }
+
+      .version-menu summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .version-menu summary::after {
+        margin-left: 9px;
+        content: "▾";
+      }
+
+      .version-menu[open] summary::after {
+        content: "▴";
+      }
+
+      .version-menu summary:hover,
+      .version-menu summary:focus-visible {
+        filter: brightness(1.2);
+      }
+
+      .version-menu summary:focus-visible {
+        outline: 2px solid #f4cf77;
+        outline-offset: 3px;
+      }
+
+      .changelog-toast {
+        position: fixed;
+        z-index: 3;
+        top: 62px;
+        right: 20px;
+        max-width: min(280px, calc(100vw - 28px));
+        padding: 10px 14px;
+        border: 1px solid rgb(224 190 117 / 80%);
+        background: linear-gradient(180deg, rgb(55 36 14 / 98%), rgb(20 15 10 / 98%));
+        box-shadow: 0 6px 18px rgb(0 0 0 / 55%);
+        color: #f3d37e;
+        cursor: pointer;
+        font-family: "Friz Body", Georgia, serif;
+        font-size: 13px;
+        line-height: 1.4;
+        text-align: left;
+        text-shadow: 0 1px 3px #090706;
+      }
+
+      .changelog-toast:hover,
+      .changelog-toast:focus-visible {
+        filter: brightness(1.2);
+      }
+
+      .changelog-toast:focus-visible {
+        outline: 2px solid #f4cf77;
+        outline-offset: 3px;
+      }
+
+      .changelog-toast[hidden] {
+        display: none;
+      }
+
+      .changelog-panel {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        width: min(400px, calc(100vw - 28px));
+        max-height: min(70vh, 520px);
+        max-height: min(70svh, 520px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 16px 18px;
+        border: 1px solid rgb(224 190 117 / 75%);
+        background:
+          linear-gradient(180deg, rgb(20 15 10 / 15%), rgb(12 9 7 / 30%)),
+          url("/WebAssets/MenusItems/ui-auctionframe-browse-top.png") center / 100% 100% no-repeat,
+          rgb(22 17 12 / 98%);
+        box-shadow: 0 10px 24px rgb(0 0 0 / 60%);
+        line-height: 1.5;
+        text-shadow: 0 1px 3px #090706;
+      }
+
+      .changelog-panel h2 {
+        margin: 0 0 8px;
+        color: #fff0c8;
+        font-family: "Friz Quadrata", Georgia, serif;
+        font-size: 20px;
+        font-weight: 400;
+      }
+
+      .changelog-panel h3 {
+        margin: 16px 0 4px;
+        color: #f3d37e;
+        font-family: "Friz Quadrata", Georgia, serif;
+        font-size: 16px;
+        font-weight: 400;
+      }
+
+      .changelog-panel ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+
+      .changelog-panel li {
+        margin: 4px 0;
+        color: #d3c09d;
+        line-height: 1.45;
+      }
+
+      .changelog-panel li::marker {
+        color: #dfbd70;
+      }
+
       .fan-notice {
         max-width: 760px;
         margin: auto auto 0;
@@ -185,6 +316,19 @@
           padding: 20px 14px;
         }
 
+        .version-menu {
+          top: 10px;
+          right: 12px;
+        }
+
+        .changelog-toast {
+          top: 54px;
+          right: 12px;
+          max-width: min(270px, calc(100vw - 24px));
+          padding: 8px 11px;
+          font-size: 12px;
+        }
+
         main {
           min-height: calc(100svh - 40px);
         }
@@ -225,6 +369,53 @@
     </style>
   </head>
   <body>
+    <details class="version-menu">
+      <summary aria-label="Version EA 1.2 and changelog">EA 1.2</summary>
+      <section class="changelog-panel" aria-label="Changelog">
+        <h2>Changelog</h2>
+
+<h3>Holy Paladin</h3>
+<ul>
+    <li>Added Air1</li>
+    <li>Added Special Seal Switch: Cycle between 3 different seals</li>
+    <li>Added Special Holy Shock: Casted Ranged Projectile</li>
+    <li>Added Special Holy Light: Casted Heal for Paladin</li>
+</ul>
+
+<h3>Protection Warrior</h3>
+<ul>
+    <li>Added Air1</li>
+    <li>Added Special Revenge: Counter attack with a stun</li>
+    <li>Fixed Special Blood Rage: Now deals damage and gains rage</li>
+</ul>
+
+<h3>Combat Rogue</h3>
+<ul>
+    <li>Added Costume 2</li>
+    <li>Added Air1</li>
+    <li>Added Combo Point System</li>
+    <li>Added Special Sinister Strike: Sweeping attack that gains 1 combo point</li>
+    <li>Modified Finisher to Eviscerate: Now deals additional damage for each combo point spent</li>
+    <li>Added Special Gouge: Close ranged attack that gains 1 combo point and stuns the target</li>
+    <li>Added Special Kick: Large knockback attack</li>
+    <li>Added Special Backstab: While in stealth, teleports behind the target and attacks gains 1 combo point</li>
+    <li>Added Special Throw Knife: While in stealth, throws a slow knife projectile at the target</li>
+</ul>
+
+<h3>General</h3>
+<ul>
+    <li>Overall increase to gravity</li>
+    <li>Changes to general cooldowns and resource management</li>
+    <li>Addition of ability pop ups and cooldown visuals</li>
+    <li>Addition of status icons and cooldown visuals</li>
+    <li>Fixes to overall ui scale</li>
+</ul>
+
+      </section>
+    </details>
+    <button class="changelog-toast" id="changelog-toast" type="button" aria-label="Open the EA 1.2 changelog">
+      New changes are here — check out the EA 1.2 changelog.
+    </button>
     <main>
       <header>
         <img class="game-logo" src="/WebAssets/gamelogoDUELS.png" alt="CWOWD Duels">
@@ -259,5 +450,21 @@
         </p>
       </footer>
     </main>
+    <script>
+      const changelogToast = document.querySelector("#changelog-toast");
+      const versionMenu = document.querySelector(".version-menu");
+
+      const dismissChangelogToast = () => {
+        changelogToast.hidden = true;
+      };
+
+      window.setTimeout(dismissChangelogToast, 8000);
+
+      changelogToast.addEventListener("click", () => {
+        versionMenu.open = true;
+        dismissChangelogToast();
+        versionMenu.querySelector("summary").focus();
+      });
+    </script>
   </body>
 </html>
