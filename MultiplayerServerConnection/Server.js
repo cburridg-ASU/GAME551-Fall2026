@@ -11,11 +11,20 @@ const maxRooms = parseInt(process.env.MAX_ROOMS || '20', 10);
 const buildDirectory = path.join(__dirname, 'FightingBuild');
 const lobbyDirectory = path.join(__dirname, 'public');
 const webAssetsDirectory = path.join(__dirname, 'WebAssets');
+const roomPortMin = parseInt(process.env.ROOM_PORT_MIN || '8000', 10);
+const roomPortMax = parseInt(process.env.ROOM_PORT_MAX || '9000', 10);
 const rooms = new Map();
 const reservationTimeoutMs = 5 * 60 * 1000;
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PORT must be a valid TCP port.');
+}
+
+if (
+  !Number.isInteger(roomPortMin) || !Number.isInteger(roomPortMax) ||
+  roomPortMin < 1 || roomPortMax > 65535 || roomPortMin > roomPortMax
+) {
+  throw new Error('ROOM_PORT_MIN and ROOM_PORT_MAX must define a valid TCP port range.');
 }
 
 if (!Number.isInteger(maxRooms) || maxRooms < 1) {
@@ -38,6 +47,13 @@ function staticOptions() {
       }
     }
   };
+}
+
+function corsHeaders(req, res, next) {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+  next();
 }
 
 function createToken() {
@@ -72,13 +88,17 @@ function closeRoom(room, reason) {
     client.close(1000, 'Room closed');
   });
 
-  console.log(`Room ${room.code} closed`);
+  if (room.httpServer) {
+    room.httpServer.close();
+    setTimeout(() => room.httpServer.closeAllConnections(), 2000).unref();
+  }
+
+  console.log(`Room ${room.code} closed (port ${room.port})`);
 }
 
 function makeRoomUrl(req, room, token) {
-  const lobbyUrl = new URL(`${req.protocol}://${req.get('host')}`);
-  const roomUrl = new URL(lobbyUrl);
-  roomUrl.port = port;
+  const roomUrl = new URL(`${req.protocol}://${req.get('host')}`);
+  roomUrl.port = room.port;
   roomUrl.pathname = '/index.html';
   roomUrl.searchParams.set('seat', token);
   roomUrl.searchParams.set('lobbyPort', port);
@@ -86,13 +106,62 @@ function makeRoomUrl(req, room, token) {
   return roomUrl.toString();
 }
 
-function allocateRoom() {
+function createRoomServer() {
+  const roomApp = express();
+  roomApp.use(corsHeaders);
+  roomApp.use(express.static(buildDirectory, staticOptions()));
+  const roomServer = http.createServer(roomApp);
+  roomServer.on('upgrade', handleUpgrade);
+  return roomServer;
+}
+
+function listenOnPort(roomServer, roomPort) {
+  return new Promise((resolve, reject) => {
+    const onError = (error) => reject(error);
+    roomServer.once('error', onError);
+    roomServer.listen(roomPort, '0.0.0.0', () => {
+      roomServer.removeListener('error', onError);
+      resolve();
+    });
+  });
+}
+
+async function openRoomPort(roomServer) {
+  const span = roomPortMax - roomPortMin + 1;
+  const start = crypto.randomInt(span);
+  const inUse = new Set([...rooms.values()].map((room) => room.port));
+
+  for (let offset = 0; offset < span; offset += 1) {
+    const candidate = roomPortMin + ((start + offset) % span);
+    if (candidate === port || inUse.has(candidate)) {
+      continue;
+    }
+
+    try {
+      await listenOnPort(roomServer, candidate);
+      return candidate;
+    } catch (error) {
+      if (error.code !== 'EADDRINUSE' && error.code !== 'EACCES') {
+        throw error;
+      }
+    }
+  }
+
+  throw new Error('No room ports are available. Try again later.');
+}
+
+async function allocateRoom() {
   if (rooms.size >= maxRooms) {
     throw new Error('No room slots are available. Close an active room or try again later.');
   }
 
+  const httpServer = createRoomServer();
+  const roomPort = await openRoomPort(httpServer);
+
   const room = {
     code: createRoomCode(),
+    port: roomPort,
+    httpServer,
     createdAt: Date.now(),
     seats: new Map(),
     connectedPlayers: new Set(),
@@ -113,7 +182,7 @@ function allocateRoom() {
     closeRoom(room, 'roomExpired');
   }, reservationTimeoutMs);
   room.expirationTimer.unref();
-  console.log(`Room ${room.code} created`);
+  console.log(`Room ${room.code} created on port ${room.port}`);
 
   return { room, creatorToken };
 }
@@ -211,7 +280,7 @@ browserSockets.on('connection', (ws) => {
   });
 });
 
-server.on('upgrade', (request, socket, head) => {
+function handleUpgrade(request, socket, head) {
   const requestUrl = new URL(request.url, 'http://localhost');
   const pathname = requestUrl.pathname;
 
@@ -220,7 +289,10 @@ server.on('upgrade', (request, socket, head) => {
     const room = [...rooms.values()].find((candidate) => candidate.seats.has(token));
     const playerNumber = room && room.seats.get(token);
 
-    if (!room || room.closed || room.connectedPlayers.has(playerNumber)) {
+    if (
+      !room || room.closed || room.connectedPlayers.has(playerNumber) ||
+      room.port !== request.socket.localPort
+    ) {
       socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       socket.destroy();
       return;
@@ -240,14 +312,11 @@ server.on('upgrade', (request, socket, head) => {
   } else {
     socket.destroy();
   }
-});
+}
 
-app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
-  next();
-});
+server.on('upgrade', handleUpgrade);
+
+app.use(corsHeaders);
 
 app.get('/api/rooms', (req, res) => {
   const availableRooms = [...rooms.values()]
@@ -310,5 +379,5 @@ app.use(express.static(buildDirectory, staticOptions()));
 
 server.listen(port, '0.0.0.0', () => {
   console.log(`Lobby listening on port ${port}`);
-  console.log(`Maximum active rooms: ${maxRooms}`);
+  console.log(`Room ports: ${roomPortMin}-${roomPortMax}, maximum active rooms: ${maxRooms}`);
 });

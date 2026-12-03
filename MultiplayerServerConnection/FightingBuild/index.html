@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en-us">
   <head>
     <meta charset="utf-8">
@@ -399,12 +399,12 @@
 
         gameStarted = true;
         const loader = document.createElement("script");
-        loader.src = "Build/Builds.loader.js";
+        loader.src = "Build/Build.loader.js";
         loader.onload = () => {
           createUnityInstance(document.querySelector("#unity-canvas"), {
-            dataUrl: "Build/Builds.data.gz",
-            frameworkUrl: "Build/Builds.framework.js.gz",
-            codeUrl: "Build/Builds.wasm.gz",
+            dataUrl: "Build/Build.data.gz",
+            frameworkUrl: "Build/Build.framework.js.gz",
+            codeUrl: "Build/Build.wasm.gz",
             streamingAssetsUrl: "StreamingAssets",
             companyName: "MythosGames",
             productName: "CWOWD",
