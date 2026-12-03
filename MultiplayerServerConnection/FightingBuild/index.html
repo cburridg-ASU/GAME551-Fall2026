@@ -167,13 +167,60 @@
 
       #unity-canvas {
         display: block;
+        grid-area: 1 / 1;
         width: min(100%, calc((100dvh - 80px) * 16 / 9));
         max-height: 100%;
         aspect-ratio: 16 / 9;
         background: #231f20;
       }
 
+      .loading-overlay {
+        z-index: 1;
+        display: grid;
+        grid-area: 1 / 1;
+        width: min(100%, calc((100dvh - 80px) * 16 / 9));
+        max-height: 100%;
+        aspect-ratio: 16 / 9;
+        place-items: center;
+        padding: 16px;
+        background: rgb(5 5 5 / 85%);
+        text-align: center;
+      }
+
+      .loading-overlay[hidden] {
+        display: none;
+      }
+
+      .loading-content {
+        width: min(360px, 100%);
+      }
+
+      .loading-content p {
+        margin: 0 0 12px;
+        line-height: 1.4;
+      }
+
+      #loading-progress {
+        width: 100%;
+        height: 16px;
+        accent-color: #8ab4f8;
+      }
+
+      #loading-percent {
+        display: block;
+        margin-top: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      #loading-percent[hidden] {
+        display: none;
+      }
+
       .game-shell:fullscreen #unity-canvas {
+        width: min(100%, calc(100dvh * 16 / 9));
+      }
+
+      .game-shell:fullscreen .loading-overlay {
         width: min(100%, calc(100dvh * 16 / 9));
       }
 
@@ -239,6 +286,13 @@
       </header>
       <section class="game-stage" aria-label="Game">
         <canvas id="unity-canvas" width="1280" height="720" tabindex="-1"></canvas>
+        <div class="loading-overlay" id="loading-overlay">
+          <div class="loading-content">
+            <p id="loading-message" role="status">Preparing game...</p>
+            <progress id="loading-progress" max="100" aria-label="Game loading progress"></progress>
+            <span id="loading-percent" aria-hidden="true"></span>
+          </div>
+        </div>
       </section>
     </main>
     <dialog id="fan-notice-dialog" aria-labelledby="fan-notice-heading">
@@ -333,6 +387,10 @@
       document.addEventListener("fullscreenchange", updateFullscreenButton);
 
       const roomStatus = document.querySelector("#room-status");
+      const loadingOverlay = document.querySelector("#loading-overlay");
+      const loadingMessage = document.querySelector("#loading-message");
+      const loadingProgress = document.querySelector("#loading-progress");
+      const loadingPercent = document.querySelector("#loading-percent");
       const leaveRoomButton = document.querySelector("#leave-room-button");
       const mainMenuButton = document.querySelector("#main-menu-button");
       const roomParameters = new URLSearchParams(window.location.search);
@@ -392,12 +450,20 @@
         window.location.assign(lobbyUrl.toString());
       }
 
+      function showLoadingError() {
+        roomStatus.textContent = "The game could not be loaded.";
+        loadingMessage.textContent = "The game could not be loaded. Please refresh the page to try again.";
+        loadingProgress.hidden = true;
+        loadingPercent.hidden = true;
+      }
+
       function startGame() {
         if (gameStarted) {
           return;
         }
 
         gameStarted = true;
+        loadingMessage.textContent = "Loading game. This may take a few minutes...";
         const loader = document.createElement("script");
         loader.src = "Build/Build.loader.js";
         loader.onload = () => {
@@ -409,13 +475,23 @@
             companyName: "MythosGames",
             productName: "CWOWD",
             productVersion: "0.1.0"
+          }, (progress) => {
+            const percent = Math.max(0, Math.min(100, Math.round(progress * 100)));
+            loadingProgress.value = percent;
+            loadingPercent.textContent = `${percent}%`;
+            if (percent === 100) {
+              loadingMessage.textContent = "Finishing game startup...";
+            }
+          }).then(() => {
+            loadingOverlay.hidden = true;
           }).catch((error) => {
             console.error("Could not start the Unity game:", error);
-            roomStatus.textContent = "The game could not be loaded.";
+            showLoadingError();
           });
         };
-        loader.onerror = () => {
-          roomStatus.textContent = "Could not load the Unity game.";
+        loader.onerror = (error) => {
+          console.error("Could not load the Unity game loader:", error);
+          showLoadingError();
         };
         document.body.append(loader);
       }

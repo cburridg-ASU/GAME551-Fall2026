@@ -36,6 +36,20 @@ To diagnose a room that times out:
 
 An unfilled room expires after five minutes. Room state is in memory, so
 restarting the Node server closes every active room.
+
+## WebGL loading
+
+The shared `FightingBuild/index.html` wrapper displays Unity's loading progress
+in both local and online games. The bar ends when Unity initialization completes;
+any subsequent in-game loading is controlled by the Unity build. Preserve this
+wrapper when exporting a new build, and update its build file paths if Unity
+changes their names.
+
+The compressed data file is large, so first-time downloads may take several
+minutes. Reducing assets in the Unity project can improve loading time. Online
+room ports have separate browser origins, which can limit cache reuse between
+rooms.
+
 ## Unity WebGL input integration
 
 The room server currently assigns Player 1 and Player 2 and relays small input
